@@ -45,7 +45,15 @@ Only the provider, model ID, and display name are required.
   ![The Edit model dialog showing display name, provider, model ID, status, context window, output limit, and capabilities](/images/docs/model-registry-edit-dialog.png)
 </Frame>
 
-The **Connection** column shows whether an LLM connection with the provider's name can run the model.
+### Connection status [#connection-status]
+
+The **Connection** column shows whether Langfuse can run the model:
+
+- **Connected**: an [LLM connection](/docs/administration/llm-connection) with the provider's name lists the model.
+- **Model not listed**: the connection exists, but the model is not in its model list. The playground does not pre-fill it and the model dropdowns do not offer it, although the experiment setup keeps it when it comes from a prompt or from the registry. Add the model as a custom model on the connection to pick it everywhere.
+- **No connection**: no LLM connection has the provider's name. Add the connection, or change the provider of the model.
+
+The registry and the connection are linked by name only. If you delete a connection, its models stay in the registry and show **No connection**, and a connection that you create again with the same name makes them **Connected** again. Models you import from connections start out **Connected**.
 
 ### Capabilities [#capabilities]
 
@@ -81,7 +89,7 @@ These settings are part of the model's parameters. A prompt that uses the model 
 
 When you create a prompt version, pick a model in the **Model** field above the config. You can override the temperature, top P, and max tokens for this version. A field you leave empty uses the model's default, which the field shows as a placeholder.
 
-A new version starts from the model and overrides of the version you build on. The prompt's **Config** tab shows the model and any overrides.
+A new version starts from the model and overrides of the version you build on. The prompt's **Config** tab shows the model and any overrides. When the model cannot run, it also shows a **Connection** row that says **No LLM connection** or **Not in the connection's model list**.
 
 <Frame fullWidth>
   ![The new prompt version form with a Model selector and Temperature, Top P, and Max tokens fields that show the model's defaults as placeholders](/images/docs/model-registry-prompt-model.png)
@@ -104,7 +112,7 @@ curl -X POST "https://cloud.langfuse.com/api/public/v2/prompts" \
 
 ## Use the model in the playground and experiments [#playground-and-experiments]
 
-- **Test in LLM playground** on a prompt opens the [playground](/docs/prompt-management/features/playground) with the prompt's model and parameters set, as long as one of your LLM connections can run the model.
+- **Test in LLM playground** on a prompt opens the [playground](/docs/prompt-management/features/playground) with the prompt's model and parameters set, as long as one of your LLM connections lists the model. If none does, the playground opens on its default model and a warning says why, so you do not run the prompt on another model by accident.
 - **Save as prompt** in the playground starts the new prompt with the playground's model and the parameters you switched on, if that model is in your registry.
 - **Run experiment** on a prompt selects its model and parameters in the [experiment](/docs/evaluation/experiments/experiments-via-ui) setup. See [run an experiment on a registry model](#run-experiments).
 
@@ -113,7 +121,8 @@ curl -X POST "https://cloud.langfuse.com/api/public/v2/prompts" \
 In the [experiment](/docs/evaluation/experiments/experiments-via-ui) setup, the **Registry model** field above the provider and model fields lists the active models in your registry. Type to search it.
 
 - Choosing a model fills the provider, the model, and the model's default parameters. You can still change any of them.
-- A model whose provider has no matching [LLM connection](/docs/administration/llm-connection) is marked **no connection**. Add the connection before you run it.
+- A model that cannot run is marked in the list: **no connection** when no [LLM connection](/docs/administration/llm-connection) has its provider's name, and **model not listed** when the connection does not list the model. See [connection status](#connection-status).
+- If the prompt's model has no connection, the setup starts on the first available model instead and shows a warning under the **Registry model** field. The warning names the model it started with and repeats on the dataset and review steps. Add the connection or choose another model. The warning never stops a run.
 - If the prompt has a model, the field starts on it. Choose **Other model** to pick the provider and model yourself, as before. Editing the provider or model fields after you choose a registry model also switches the field back to **Other model**, because the run no longer uses that registry model.
 
 The run records which registry model it started from. The experiment's details panel shows the model's display name with its provider and model ID, and links to it on the Models page. Experiments that were started before this existed, or from **Other model**, still show the registry model when their provider and model match one in the registry.
