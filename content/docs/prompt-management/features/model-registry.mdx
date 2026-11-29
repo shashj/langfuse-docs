@@ -28,28 +28,32 @@ The registry says **which models you use**. [Model definitions](/docs/observabil
 
 Open [Models](https://cloud.langfuse.com/project/~/models) in the sidebar, under **Context management**, and click **Add model**.
 
-| Field                                | What it holds                                                                                                                                                              |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Provider                             | The name of the [LLM connection](/docs/administration/llm-connection) that runs the model. Together with the model ID it must be unique in the project.                    |
-| Model ID                             | The model name as your provider expects it.                                                                                                                                |
-| Display name and description         | How the model appears in Langfuse.                                                                                                                                         |
-| Status                               | `active` or `deprecated`. Deprecated models stay in the registry but are hidden when you choose a model for a prompt.                                                      |
-| Context window and max output tokens | The model's limits, in tokens.                                                                                                                                             |
-| Capabilities                         | Whether the model supports tool calling, vision, JSON mode, and reasoning.                                                                                                 |
-| Default parameters                   | The temperature, top P, max tokens, reasoning budget, and provider options that prompts start from. See [reasoning and provider options](#reasoning-and-provider-options). |
-| Pricing                              | The model definition that prices this model. Langfuse picks it for you from the model ID, so you don't need to set it. See [pricing](#pricing).                            |
+| Field                                | What it holds                                                                                                                                                               |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Provider                             | The name of the [LLM connection](/docs/administration/llm-connection) that runs the model. Together with the model ID it must be unique in the project.                     |
+| Model ID                             | The model name as your provider expects it.                                                                                                                                 |
+| Display name and description         | How the model appears in Langfuse.                                                                                                                                          |
+| Status                               | `active` or `deprecated`. Deprecated models stay in the registry but are hidden when you choose a model for a prompt.                                                       |
+| Context window and max output tokens | The model's limits, in tokens.                                                                                                                                              |
+| Capabilities                         | Whether the model supports tool calling, vision, JSON mode, and reasoning. Each one is **Unknown**, **Supported**, or **Not supported**. See [capabilities](#capabilities). |
+| Default parameters                   | The temperature, top P, max tokens, reasoning budget, and provider options that prompts start from. See [reasoning and provider options](#reasoning-and-provider-options).  |
+| Pricing                              | The model definition that prices this model. Langfuse picks it for you from the model ID, so you don't need to set it. See [pricing](#pricing).                             |
 
 Only the provider, model ID, and display name are required.
 
 <Frame>
-  ![The Edit model dialog showing display name, provider, model ID, status, context window, output limit, and capability switches](/images/docs/model-registry-edit-dialog.png)
+  ![The Edit model dialog showing display name, provider, model ID, status, context window, output limit, and capabilities](/images/docs/model-registry-edit-dialog.png)
 </Frame>
 
 The **Connection** column shows whether an LLM connection with the provider's name can run the model.
 
+### Capabilities [#capabilities]
+
+Each capability is **Unknown**, **Supported**, or **Not supported**. A new model starts with every capability on **Unknown**, which means nobody has said. Only a capability marked **Not supported** triggers a [warning](#capability-warnings) or a note in the model list, so leaving one on **Unknown** never produces noise. Mark a capability **Supported** or **Not supported** once you have checked it.
+
 ### Import from connections [#import-from-connections]
 
-Click **Import from connections** to register every model your LLM connections offer. Models that are already in the registry are left as they are, so you can run it again after you add a connection.
+Click **Import from connections** to register every model your LLM connections offer. Models that are already in the registry are left as they are, so you can run it again after you add a connection. Imported models have every capability on **Unknown** and no context window, so they give no capability warnings until you fill them in.
 
 <Callout type="info">
 Project owners and admins can add, edit, and delete models. Everyone who can read prompts can choose from the registry. You can't delete a model while prompt versions still use it. Langfuse shows how many do.
@@ -120,13 +124,13 @@ Once you choose a dataset, the setup checks the registry model against the datas
 
 | Warning        | When it appears                                                                                                                                                  |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vision         | Dataset items contain images or media, and the model is not marked as supporting vision.                                                                         |
-| Tool calling   | The prompt defines tools, and the model is not marked as supporting tool calling.                                                                                |
-| JSON mode      | Structured output is on, and the model is not marked as supporting JSON mode.                                                                                    |
+| Vision         | Dataset items contain images or media, and the registry marks the model as not supporting vision.                                                                |
+| Tool calling   | The prompt defines tools, and the registry marks the model as not supporting tool calling.                                                                       |
+| JSON mode      | Structured output is on, and the registry marks the model as not supporting JSON mode.                                                                           |
 | Context window | The longest dataset item is longer than the model's context window. Langfuse estimates the length as one token per four characters, so the count is approximate. |
 
 <Callout type="info">
-Capabilities start switched off in the registry, so "not marked as supporting" can also mean nobody filled it in. Set a model's capabilities and context window in its [registry entry](#register-models). A model with no context window gets no length warning, and a model you pick with **Other model** gets no warnings, because Langfuse has no registered capabilities to check.
+A capability warning means the registry marks the model as **Not supported**. A capability left on **Unknown** gives no warning, so a model you have not filled in is never flagged. Set a model's capabilities and context window in its [registry entry](#register-models). A model with no context window gets no length warning, and a model you pick with **Other model** gets no warnings, because Langfuse has no registered capabilities to check.
 </Callout>
 
 ## Use a registry model for evaluators [#evaluators]
@@ -138,7 +142,7 @@ The same **Registry model** field is on the forms where you choose the model tha
 
 Choosing a model fills the provider, the model, and the model's default parameters, and you can still change them. The evaluator stores the provider, model, and parameters, not a link to the registry entry. When you open the form again, the field shows the registry model whose provider and model the fields hold, or **Other model** if there is none.
 
-Evaluators read structured output from the judge, so a model that is not marked as supporting JSON mode shows **not marked for JSON mode** in the list. Langfuse doesn't hide it, because the capability may simply be unset.
+Evaluators read structured output from the judge, so a model that the registry marks as not supporting JSON mode shows **JSON mode not supported** in the list. Langfuse doesn't hide it, and a model with JSON mode left on **Unknown** shows no note.
 
 ## Pricing [#pricing]
 
