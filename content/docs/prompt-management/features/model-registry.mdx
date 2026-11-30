@@ -64,7 +64,7 @@ Each capability is **Unknown**, **Supported**, or **Not supported**. A new model
 Click **Import from connections** to register every model your LLM connections offer. Models that are already in the registry are left as they are, so you can run it again after you add a connection. Imported models have every capability on **Unknown** and no context window, so they give no capability warnings until you fill them in.
 
 <Callout type="info">
-Project owners and admins can add, edit, and delete models. Everyone who can read prompts can choose from the registry. You can't delete a model while prompt versions still use it. Langfuse shows how many do.
+Project owners and admins can add, edit, and delete models. Everyone who can read prompts can choose from the registry. You can't delete a model while prompt versions still use it, and Langfuse shows how many do. A prompt version cannot be edited, so mark the model as **deprecated** instead: it stays on those versions and is no longer offered for new ones. The database enforces this, so a prompt saved while you delete a model keeps its model too.
 </Callout>
 
 ## Reasoning and provider options [#reasoning-and-provider-options]
@@ -197,7 +197,7 @@ A prompt that you fetch through the API includes its model:
 - `model` is resolved from the registry. Its `params` are the model's default parameters with the prompt's `modelParams` applied on top. It is `null` for a prompt without a model.
 - `GET /api/public/v2/prompts` returns `lastModel` for each prompt, in the same shape.
 - The MCP prompt tools accept and return the model. See the [MCP server](/docs/api-and-data-platform/features/mcp-server) docs.
-- The `/api/public/registry-models` endpoints let you list, create, get, replace, and delete models. See the [API reference](https://api.reference.langfuse.com/#tag/registrymodels).
+- The `/api/public/registry-models` endpoints let you list, create, get, replace, and delete models. Deleting a model that prompt versions use returns a `409` conflict. See the [API reference](https://api.reference.langfuse.com/#tag/registrymodels).
 
 <Callout type="warning">
 SDKs cache prompts client-side, so a change to a registry model can take up to the cache TTL to reach your application. See [caching](/docs/prompt-management/features/caching).
