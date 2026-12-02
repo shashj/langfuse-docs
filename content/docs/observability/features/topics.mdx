@@ -199,6 +199,8 @@ Add an [LLM connection](/docs/administration/llm-connection) under **Settings > 
 - **Embeddings**: encodes the trace summaries. Choose a small and fast model here. You should not change this later, as you would have to regenerate all summaries + embeddings.
 - **Grouping**: a stronger model can produce clearer topic names. Think OpenAI Terra/Sol or Anthropic Sonnet.
 
+Each list shows the models in your [model registry](/docs/prompt-management/features/model-registry#topics) of the kind the slot needs: chat models for summaries and grouping, embedding models for embeddings. A **Registry** badge beside a model shows its registry entry.
+
 <Callout type="info">
   Members, Admins, and Owners can configure Topics; Viewers can explore results.
   Adding an LLM connection requires an Admin or Owner.
