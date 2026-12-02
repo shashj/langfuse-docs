@@ -6,7 +6,7 @@ description: Keep a catalogue of the models your project uses and attach one to 
 
 # Model registry
 
-The model registry is a catalogue of the models your project uses. Register a model once, with its capabilities and default parameters, then choose it for a prompt version. The model and any parameter overrides are versioned with the prompt and carry into the [playground](/docs/prompt-management/features/playground), [experiments](/docs/evaluation/experiments/experiments-via-ui), and the API. You can also start an experiment or choose an evaluator's judge model straight from the registry.
+The model registry is a catalogue of the models your project uses. Register a model once, with its capabilities and default parameters, then choose it for a prompt version. The model and any parameter overrides are versioned with the prompt and carry into the [playground](/docs/prompt-management/features/playground), [experiments](/docs/evaluation/experiments/experiments-via-ui), and the API. You can also start an experiment or choose an evaluator's judge model straight from the registry. Every list where you choose a model, in the playground, the evaluators, and Topics, is built from the registry, and a **Registry** badge next to a model shows what its entry says.
 
 Typical uses:
 
@@ -15,6 +15,7 @@ Typical uses:
 - Read a prompt's model and default parameters in your application instead of hardcoding them.
 - Run an experiment on a registered model, see which experiments each model has run, and get a warning when a dataset doesn't fit the model.
 - Choose the judge model for [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators from the same list.
+- Keep chat, embedding, and decision models apart, so each model list only offers models that can do its job. See [kinds of models](#kinds).
 
 <Frame fullWidth>
   ![The Models page listing registered models with their provider, model ID, status, context window, capabilities, pricing, and whether an LLM connection can run them](/images/docs/model-registry-models-page.png)
@@ -28,18 +29,19 @@ The registry says **which models you use**. [Model definitions](/docs/observabil
 
 Open [Models](https://cloud.langfuse.com/project/~/models) in the sidebar, under **Context management**, and click **Add model**.
 
-| Field                                | What it holds                                                                                                                                                               |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Provider                             | The name of the [LLM connection](/docs/administration/llm-connection) that runs the model. Together with the model ID it must be unique in the project.                     |
-| Model ID                             | The model name as your provider expects it.                                                                                                                                 |
-| Display name and description         | How the model appears in Langfuse.                                                                                                                                          |
-| Status                               | `active` or `deprecated`. Deprecated models stay in the registry but are hidden when you choose a model for a prompt.                                                       |
-| Context window and max output tokens | The model's limits, in tokens.                                                                                                                                              |
-| Capabilities                         | Whether the model supports tool calling, vision, JSON mode, and reasoning. Each one is **Unknown**, **Supported**, or **Not supported**. See [capabilities](#capabilities). |
-| Default parameters                   | The temperature, top P, max tokens, reasoning budget, and provider options that prompts start from. See [reasoning and provider options](#reasoning-and-provider-options).  |
-| Pricing                              | The model definition that prices this model. Langfuse picks it for you from the model ID, so you don't need to set it. See [pricing](#pricing).                             |
+| Field                                | What it holds                                                                                                                                                                                 |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Provider                             | The name of the [LLM connection](/docs/administration/llm-connection) that runs the model. Together with the model ID it must be unique in the project.                                       |
+| Model ID                             | The model name as your provider expects it.                                                                                                                                                   |
+| Display name and description         | How the model appears in Langfuse.                                                                                                                                                            |
+| Status                               | `active` or `deprecated`. Deprecated models stay in the registry but are hidden when you choose a model.                                                                                      |
+| Kinds                                | What the model serves: chat, embedding, decision, or other. See [kinds of models](#kinds).                                                                                                    |
+| Context window and max output tokens | The model's limits, in tokens. Chat models only.                                                                                                                                              |
+| Capabilities                         | Whether the model supports tool calling, vision, JSON mode, and reasoning. Each one is **Unknown**, **Supported**, or **Not supported**. See [capabilities](#capabilities). Chat models only. |
+| Default parameters                   | The temperature, top P, max tokens, reasoning budget, and provider options that prompts start from. See [reasoning and provider options](#reasoning-and-provider-options). Chat models only.  |
+| Pricing                              | The model definition that prices this model. Langfuse picks it for you from the model ID, so you don't need to set it. See [pricing](#pricing).                                               |
 
-Only the provider, model ID, and display name are required.
+Only the provider, model ID, and display name are required. The dialog shows the fields that fit the model's [kinds](#kinds).
 
 <Frame>
   ![The Edit model dialog showing display name, provider, model ID, status, context window, output limit, and capabilities](/images/docs/model-registry-edit-dialog.png)
@@ -55,13 +57,47 @@ The **Connection** column shows whether Langfuse can run the model:
 
 The registry and the connection are linked by name only. If you delete a connection, its models stay in the registry and show **No connection**, and a connection that you create again with the same name makes them **Connected** again. Models you import from connections start out **Connected**.
 
+### Kinds of models [#kinds]
+
+A registry entry lists what the model **serves**. A model can serve more than one kind, for example an OpenAI decision model such as `gpt-6-luna` is also a chat model. A model list only offers the models of the kind it needs, so an embedding model never shows up where you choose a chat model.
+
+| Kind        | What it is for                                                                                                                                                                                                                | Fields it has                                                            |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `chat`      | Text generation: prompts, the playground, experiments, [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators, and the summary and grouping models of [Topics](/docs/observability/features/topics). | Context window, max output tokens, capabilities, and default parameters. |
+| `embedding` | Models that turn text into vectors, such as the embeddings model of Topics.                                                                                                                                                   | Embedding dimensions (the length of the vectors) and max input tokens.   |
+| `decision`  | Models that answer the questions of a [decision-model evaluator](/docs/evaluation/evaluation-methods/decision-models).                                                                                                        | None beyond the common fields.                                           |
+| `other`     | Anything else, such as rerank, image, or audio models. No model list offers it. Register it to keep track of the model, with a name, a provider, a status, and pricing.                                                       | None beyond the common fields.                                           |
+
+- **Langfuse sets the kinds of models it adds** from your connections: a model whose name contains `embed` is an embedding model, the models of a TypeSafe connection are decision models, `gpt-6-luna` on OpenAI is both a chat and a decision model, `gemini-decision-1` on Google AI Studio is a decision model, and every other model is a chat model. Change them in the **Kinds** field when you edit a model.
+- **The Models page** has a **Kinds** column and a **Kind** filter, so you can list just the embedding models, for example.
+- **An entry only has the fields of its kinds.** Context window, capabilities, and default parameters belong to chat models, and the edit dialog hides them for a model that is not a chat model. Embedding dimensions and max input tokens belong to embedding models. The API rejects a field that the kinds do not have.
+- **Prompts and experiments take chat models only.** A prompt version or an experiment cannot name a model that is not a chat model.
+
+<Frame fullWidth>
+  ![The Models page filtered to the Decision kind, with a Kinds column that shows Chat and Decision for gpt-6-luna](/images/docs/model-registry-kinds.png)
+</Frame>
+
+<Callout type="info">
+A model you use as an embedding model but whose name does not contain `embed` starts out as a chat model. Add **Embedding** to its kinds on the Models page, and it appears in the Topics embeddings list.
+</Callout>
+
+<Frame>
+  ![The Add model dialog for an embedding model: with the Embedding kind selected, the dialog asks for embedding dimensions and max input tokens instead of the chat fields](/images/docs/model-registry-embedding-dialog.png)
+</Frame>
+
 ### Capabilities [#capabilities]
 
 Each capability is **Unknown**, **Supported**, or **Not supported**. A new model starts with every capability on **Unknown**, which means nobody has said. Only a capability marked **Not supported** triggers a [warning](#capability-warnings) or a note in the model list, so leaving one on **Unknown** never produces noise. Mark a capability **Supported** or **Not supported** once you have checked it.
 
-### Import from connections [#import-from-connections]
+### Models from your connections [#import-from-connections]
 
-Click **Import from connections** to register every model your LLM connections offer. Models that are already in the registry are left as they are, so you can run it again after you add a connection. Imported models have every capability on **Unknown** and no context window, so they give no capability warnings until you fill them in.
+Langfuse adds a registry entry for every model your project's [LLM connections](/docs/administration/llm-connection) can run, so the registry never lacks a model that you can pick. It does so when you open the Models page or a model list, and right after you add or change a connection. Connections that your organization shares count too.
+
+- A new entry is `active`, takes the model ID as its display name, gets [kinds](#kinds) from the connection and the model, and has no default parameters. Every capability is **Unknown** and there is no context window, so a model gives no capability warnings until you fill them in.
+- A connection that offers its default models also adds the default embedding models of its provider, for OpenAI, Google AI Studio, and Vertex AI. An OpenAI-compatible endpoint names its own models, so it adds none. The models of a TypeSafe connection are added as decision models.
+- Langfuse never changes an entry you edited, and it never removes one. A model that a connection stops offering stays in the registry and shows **Model not listed**.
+
+Click **Import from connections** to do the same on demand.
 
 <Callout type="info">
 Project owners and admins can add, edit, and delete models. Everyone who can read prompts can choose from the registry. You can't delete a model while prompt versions still use it, and Langfuse shows how many do. A prompt version cannot be edited, so mark the model as **deprecated** instead: it stays on those versions and is no longer offered for new ones. The database enforces this, so a prompt saved while you delete a model keeps its model too.
@@ -84,6 +120,22 @@ Some models take settings beyond temperature, top P, and max tokens, such as how
 Check your provider's API reference for the values it supports. An option that Langfuse does not recognise for the provider is rejected with an error when the model runs. The exception is a custom OpenAI-compatible endpoint, which receives unknown options as written.
 
 These settings are part of the model's parameters. A prompt that uses the model gets them in its [effective `model.params`](#read-the-model), and the [playground](/docs/prompt-management/features/playground) starts with them switched on when you open the prompt. A prompt version can still override them in `modelParams` through the API, and its values win over the registry's for the keys it sets.
+
+## Model lists [#model-lists]
+
+Every place that asks you to choose a model lists the registry's models of the kind it needs:
+
+| Where you choose a model                                                                                                                                             | Kind        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| The playground, the prompt form, the experiment setup, the judge model of an LLM-as-a-judge evaluator, the project default model, and the model configuration dialog | `chat`      |
+| The model of a [decision-model evaluator](/docs/evaluation/evaluation-methods/decision-models)                                                                       | `decision`  |
+| The summary and grouping models of [Topics](#topics)                                                                                                                 | `chat`      |
+| The embeddings model of [Topics](#topics)                                                                                                                            | `embedding` |
+
+- A list shows the **active** models that an LLM connection can run, grouped by connection. Deprecated models, and models whose connection does not list them, are not offered.
+- A model that is already selected stays visible, so opening something that uses a deprecated model does not swap it for another one. Choose another model to move away from it.
+- Where space allows, the list shows a model's display name instead of its model ID.
+- A model is missing from a list when it is not in the registry, is deprecated, has no connection that lists it, or does not serve the kind the list needs. Check the model on the Models page.
 
 ## Choose a model for a prompt [#choose-a-model]
 
@@ -118,7 +170,7 @@ curl -X POST "https://cloud.langfuse.com/api/public/v2/prompts" \
 
 ## Run an experiment on a registry model [#run-experiments]
 
-In the [experiment](/docs/evaluation/experiments/experiments-via-ui) setup, the **Registry model** field above the provider and model fields lists the active models in your registry. Type to search it.
+In the [experiment](/docs/evaluation/experiments/experiments-via-ui) setup, the **Registry model** field above the provider and model fields lists the active chat models in your registry. Type to search it.
 
 - Choosing a model fills the provider, the model, and the model's default parameters. You can still change any of them. A model starts from the provider's defaults plus its own default parameters, so parameters of the model you chose before do not carry over to it. Parameters you change afterwards stay. The same goes for the model of a prompt you select.
 - A model that cannot run is marked in the list: **no connection** when no [LLM connection](/docs/administration/llm-connection) has its provider's name, and **model not listed** when the connection does not list the model. See [connection status](#connection-status).
@@ -144,14 +196,16 @@ A capability warning means the registry marks the model as **Not supported**. A 
 
 ## Use a registry model for evaluators [#evaluators]
 
-The same **Registry model** field is on the forms where you choose the model that scores your data with [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge):
+When you choose the model that scores your data with [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), there is a single model picker, and it lists the registry's chat models. The same picker sets the evaluator's own model and, through **Set selected model as project default**, the [project default model](/docs/evaluation/evaluation-methods/llm-as-a-judge#project-default-model).
 
-- the [project default model](/docs/evaluation/evaluation-methods/llm-as-a-judge#project-default-model), and
-- the custom model of an evaluator, which you see after you turn off **Use default evaluation model**.
+- **Choosing a model fills its parameters.** The provider, the model, and the model's default parameters are filled in, and you can still change them in **Model configuration**. A model starts from the provider's defaults plus its own default parameters, so parameters of the model you chose before do not carry over to it.
+- **The evaluator keeps a copy.** It stores the provider, model, and parameters, not a link to the registry entry, so a later edit of the entry does not change an evaluator that already exists. The **Registry** badge under the picker shows what the entry says today.
+- **A difference is shown.** When the registry entry sets default parameters and the evaluator's parameters differ, a note under the picker says how, for example `Differs from the registry defaults of GPT-4o: Temperature 0.7 (registry 0.2)`. Click **Use registry defaults** to take the entry's parameters. Saving then creates a new version of the evaluator. An entry that sets no default parameters never triggers the note.
+- **Version history shows the model of each version** with the same badge, the parameters that version copied, and how they differ from the entry's defaults. A version that uses the project default model shows that model.
 
-Choosing a model fills the provider, the model, and the model's default parameters, and you can still change them. A model starts from the provider's defaults plus its own default parameters, so parameters of the model you chose before do not carry over to it. The evaluator stores the provider, model, and parameters, not a link to the registry entry. When you open the form again, the field shows the registry model whose provider and model the fields hold, or **Other model** if there is none.
+The older evaluator forms, the [project default model](/docs/evaluation/evaluation-methods/llm-as-a-judge#project-default-model) form and the custom model of an evaluator after you turn off **Use default evaluation model**, work the same way: their provider and model lists show the registry's models, and choosing one fills its default parameters. They store a copy as well.
 
-Evaluators read structured output from the judge, so a model that the registry marks as not supporting JSON mode shows **JSON mode not supported** in the list. Langfuse doesn't hide it, and a model with JSON mode left on **Unknown** shows no note.
+A [decision-model evaluator](/docs/evaluation/evaluation-methods/decision-models) chooses its model from the registry's decision models that the connection can run. Deprecating one removes it from the list for new evaluators, and an evaluator that already uses it keeps it.
 
 ## Pricing [#pricing]
 
@@ -166,16 +220,49 @@ Langfuse calculates the cost of a generation from a [model definition](/docs/obs
 Langfuse matches the model name on each generation to a [model definition](/docs/observability/features/token-and-cost-tracking) to calculate its cost. A registry model is connected to the generations that matched its [pricing](#pricing) definition.
 
 - **Time range.** The Models page has the same time range picker as the tracing tables, at the top of the page, set to the past 30 days by default. The usage columns and the row actions below follow it.
-- **Usage on the Models page.** **Generations** counts the generations in the selected time range, and **Last used** shows the most recent of them. A model with no generation in the range shows a dash. A model that no definition matches shows **No pricing match** instead, because Langfuse has no way to tell which generations used it.
+- **Usage on the Models page.** **Generations** counts the generations, and for an embedding model the embeddings, in the selected time range, and **Last used** shows the most recent of them. A model with no generation in the range shows a dash. A model that no definition matches shows **No pricing match** instead, because Langfuse has no way to tell which generations used it.
 - **Experiments on the Models page.** **Experiments** counts the experiments in the selected time range that ran on the model, and **Datasets** counts the datasets they ran on. An experiment counts for the registry model it started from, or, when it didn't start from one, for the provider and model it ran on. These columns need [Langfuse v4](/docs/v4), the same as the Experiments page. Without it they show a dash.
 - **View experiments.** Open the row menu of a model and click **View experiments** to open the Experiments page filtered to the runs on that model's provider and model, on the same time range.
 - **View generations.** Open the row menu of a model and click **View generations** to open the generations table filtered to that model, on the same time range. The action is disabled for a model that no definition matches.
-- **The model on a generation.** In a trace, the model name in the header of a generation links to the matching registry model on the Models page.
+- **The model on a generation.** In a trace, the model name in the header of a generation opens what the matching registry entry sets, with a link to it on the Models page. A model with no registry entry links to its model definition instead.
+- **The model in tables and on the dashboard.** The model column of the tracing tables shows a small icon that opens the same details. On the home dashboard, a model in the **Model costs** card that is in the registry is a link to it, and its tooltip names the entry and the parameters it sets.
 - **Prompt model mismatch.** When a generation uses a prompt version that has a model, and the generation ran on a different model, the header shows a **prompt expects** link to the model the prompt names. Langfuse compares the pricing definitions, not the names, so a dated model name such as `gpt-4o-2024-08-06` is not flagged when it matches the same definition as the prompt's model. Nothing is flagged if either model has no pricing definition.
 
 <Callout type="info">
 Several registry models can share one model definition, for example `gpt-4o` and a dated variant that a pattern covers. A generation then counts for the registry model whose model ID is the generation's model name. A generation whose name is not registered counts for every model that shares the definition. Two models with the same model ID under different providers are not told apart, because a generation does not record its provider.
 </Callout>
+
+## See which models are registry models [#badge]
+
+A **Registry** badge next to a model says that it is a registry model. Click it to see the entry: its kinds, status, whether a connection can run it, its limits and capabilities or its embedding dimensions, its pricing, and its default parameters, with a link to the Models page.
+
+<Frame>
+  ![The Registry badge under the model in the evaluator editor, opened to show the registry entry of GPT-4o with its kinds, status, limits, capabilities, pricing, and default parameters](/images/docs/model-registry-badge.png)
+</Frame>
+
+The badge is shown:
+
+- under the model in the playground, the experiment setup, and the evaluator forms and editor;
+- for each version in an evaluator's version history, with the parameters that version copied;
+- beside each model slot of [Topics](#topics);
+- on the **Config** tab of a prompt, next to its model;
+- in the experiment's details panel, with the parameters the run copied and how they differ from the entry's defaults;
+- as a small icon in the model column of the tracing tables.
+
+It has four states:
+
+| Badge                 | Meaning                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Registry**          | The model is in the registry, and the entry is active.                                                                                   |
+| **Deprecated**        | The model is in the registry, and the entry is deprecated.                                                                               |
+| **N registry models** | Several entries have this model ID under different connections, and the place that shows the model does not say which connection ran it. |
+| **Not in registry**   | No entry has this model. Add it on the Models page to give it parameters, capabilities, and pricing.                                     |
+
+Places that know the connection, such as the pickers and the evaluator versions, match on the provider and the model ID together. A generation or a dashboard line records only the model name, so those match on the model ID alone.
+
+## Topics [#topics]
+
+The model slots of [Topics](/docs/observability/features/topics) use the registry. **Summaries** and **Grouping** list chat models, and **Embeddings** lists embedding models, as in [model lists](#model-lists). In the Topics settings, choosing an embedding model starts its dimensions from the registry entry's **Embedding dimensions**, within the range Topics stores (64 to 2,048). Each slot shows the [Registry badge](#badge).
 
 ## Read the model in your application [#read-the-model]
 
@@ -198,6 +285,7 @@ A prompt that you fetch through the API includes its model:
 - `GET /api/public/v2/prompts` returns `lastModel` for each prompt, in the same shape.
 - The MCP prompt tools accept and return the model. See the [MCP server](/docs/api-and-data-platform/features/mcp-server) docs.
 - The `/api/public/registry-models` endpoints let you list, create, get, replace, and delete models. Deleting a model that prompt versions use returns a `409` conflict. See the [API reference](https://api.reference.langfuse.com/#tag/registrymodels).
+- A registry model has `kinds`, a list of `chat`, `embedding`, `decision`, or `other`, and `details`, for example `{"embedding": {"dimensions": 1536}}`. When you create a model without `kinds`, Langfuse infers them from the model ID. When you replace a model without `kinds`, it keeps the current ones, while `details` that you leave out are cleared like the other fields. A request that sets a field the kinds do not have, such as `defaultParams` on an embedding model, returns a `400`. A prompt or an experiment that names a model that is not a chat model returns a `400` too.
 
 <Callout type="warning">
 SDKs cache prompts client-side, so a change to a registry model can take up to the cache TTL to reach your application. See [caching](/docs/prompt-management/features/caching).
