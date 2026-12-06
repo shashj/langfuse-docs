@@ -42,7 +42,7 @@ Add an [LLM connection](/docs/administration/llm-connection) that serves a decis
 
 ### Create a decision-model evaluator [#create-a-jev-evaluator]
 
-Go to the [Evaluators page](https://cloud.langfuse.com/project/~/evals) and click **New evaluator**. Under **Start from scratch**, choose **Decision model**, then select a connection and model. Add the connection under **Settings → LLM Connections** if you do not have one yet. The model list shows the decision models in your [model registry](/docs/prompt-management/features/model-registry#model-lists) that the connection can run.
+Go to the [Evaluators page](https://cloud.langfuse.com/project/~/evals) and click **New evaluator**. Under **Start from scratch**, choose **Decision model**, then select a connection and model. Add the connection under **Settings → LLM Connections** if you do not have one yet. The model list shows the decision models in your [model registry](/docs/prompt-management/features/model-registry#model-lists) that the connection can run. Turn on the follow switch under the model to have the evaluator use the registry entry's current connection and model on every run. See [follow the registry](/docs/prompt-management/features/model-registry#follow-the-registry).
 
 <Frame fullWidth>
   ![New decision model evaluator in the template gallery, with a Yes / no question](/images/docs/evaluation/create-decision-model-evaluator.png)
