@@ -12,6 +12,7 @@
     "prompt-and-skill-management",
     "evaluation",
     "gateway",
+    "[Model registry](/docs/prompt-management/features/model-registry)",
     "---Platform---",
     "metrics",
     "api-and-data-platform",
