@@ -6,7 +6,7 @@ description: Keep a catalogue of the models your project uses and attach one to 
 
 # Model registry
 
-The model registry is a catalogue of the models your project uses. Register a model once, with its capabilities and default parameters, then choose it for a prompt version. The model and any parameter overrides are versioned with the prompt and carry into the [playground](/docs/prompt-management/features/playground), [experiments](/docs/evaluation/experiments/experiments-via-ui), and the API. You can also start an experiment or choose an evaluator's judge model straight from the registry. Every list where you choose a model, in the playground, the evaluators, and Topics, is built from the registry, and a **Registry** badge next to a model shows what its entry says.
+The model registry is a catalogue of the models your project uses. Register a model once, with its capabilities and default parameters, then choose it for a prompt version. The model and any parameter overrides are versioned with the prompt and carry into the [playground](/docs/prompt-management/features/playground), [experiments](/docs/evaluation/experiments/experiments-via-ui), and the API. You can also start an experiment or choose an evaluator's judge model straight from the registry, and let an evaluator [follow its registry model](#follow-the-registry). Every list where you choose a model, in the playground, the evaluators, and Topics, is built from the registry, and a **Registry** badge next to a model shows what its entry says.
 
 Typical uses:
 
@@ -14,7 +14,7 @@ Typical uses:
 - Record which models support tool calling or vision, and mark older models as deprecated so nobody picks them for new prompts.
 - Read a prompt's model and default parameters in your application instead of hardcoding them.
 - Run an experiment on a registered model, see which experiments each model has run, and get a warning when a dataset doesn't fit the model.
-- Choose the judge model for [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators from the same list.
+- Choose the judge model for [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluators from the same list, or let an evaluator follow a registry model so that a change to the model reaches it on its next run.
 - Keep chat, embedding, and decision models apart, so each model list only offers models that can do its job. See [kinds of models](#kinds).
 
 <Frame fullWidth>
@@ -199,11 +199,30 @@ A capability warning means the registry marks the model as **Not supported**. A 
 When you choose the model that scores your data with [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge), there is a single model picker, and it lists the registry's chat models. The same picker sets the evaluator's own model and, through **Set selected model as project default**, the [project default model](/docs/evaluation/evaluation-methods/llm-as-a-judge#project-default-model).
 
 - **Choosing a model fills its parameters.** The provider, the model, and the model's default parameters are filled in, and you can still change them in **Model configuration**. A model starts from the provider's defaults plus its own default parameters, so parameters of the model you chose before do not carry over to it.
-- **The evaluator keeps a copy.** It stores the provider, model, and parameters, not a link to the registry entry, so a later edit of the entry does not change an evaluator that already exists. The **Registry** badge under the picker shows what the entry says today.
+- **The evaluator keeps a copy by default.** It stores the provider, model, and parameters, so a later edit of the registry entry does not change an evaluator that already exists. Its results stay reproducible from what it ran with. To let an evaluator pick up changes to the entry, [follow the registry](#follow-the-registry) instead. The **Registry** badge under the picker shows what the entry says today.
 - **A difference is shown.** When the registry entry sets default parameters and the evaluator's parameters differ, a note under the picker says how, for example `Differs from the registry defaults of GPT-4o: Temperature 0.7 (registry 0.2)`. Click **Use registry defaults** to take the entry's parameters. Saving then creates a new version of the evaluator. An entry that sets no default parameters never triggers the note.
 - **Version history shows the model of each version** with the same badge, the parameters that version copied, and how they differ from the entry's defaults. A version that uses the project default model shows that model.
 
 The older evaluator forms, the [project default model](/docs/evaluation/evaluation-methods/llm-as-a-judge#project-default-model) form and the custom model of an evaluator after you turn off **Use default evaluation model**, work the same way: their provider and model lists show the registry's models, and choosing one fills its default parameters. They store a copy as well.
+
+### Follow the registry [#follow-the-registry]
+
+An evaluator that follows a registry model runs on the entry **as it is when the evaluator runs**, not on the copy it was saved with. Change the entry's connection, model ID, or default parameters on the Models page, and the next run of every evaluator that follows it uses the new values. You do not edit the evaluators or save new versions.
+
+<Frame>
+  ![The evaluator editor with a model picked from the registry and the switch to follow it turned on, with the description Follows GPT-4o in the registry: it runs on the entry's current connection, model and parameters](/images/docs/model-registry-follow.png)
+</Frame>
+
+To turn it on, pick a model in the evaluator editor. When the model is a registry model, a switch appears under the **Registry** badge: **Follow _model_ in the registry**. Turn it on and save.
+
+- **What it follows.** An [LLM-as-a-judge](/docs/evaluation/evaluation-methods/llm-as-a-judge) evaluator follows the entry's connection, model, and default parameters, and the entry must be a chat model. A [decision-model evaluator](/docs/evaluation/evaluation-methods/decision-models) follows the entry's connection and model, because decision models have no parameters, and the entry must be a decision model.
+- **What stops it.** Choosing another model, changing the model parameters in **Model configuration**, or switching to the project default model turns the switch off. Saving then stores a plain copy as a new version.
+- **Versions.** Each version records whether it follows. The version history says **Follows this registry model**, and restoring a version that follows keeps following. A change to the entry does not create a version, so a run's score depends on the entry as it was at that run. Turn the switch off when a score must stay reproducible from a fixed configuration.
+- **Deprecated models.** A deprecated entry is still followed. It is only hidden when you choose a model for something new.
+- **Deleting.** You can't delete an entry that evaluator versions follow, the same as for prompt versions. The message counts both. Mark the model as **deprecated** instead, or stop the evaluators from following it.
+- **If the entry moves.** If you change an entry's provider to a connection that does not exist, the evaluator's runs fail because Langfuse finds no API key for it. Langfuse checks an evaluator's connection against the connection it was last saved with, so it does not warn you beforehand.
+- **API and MCP.** The public API and the MCP server create and update evaluators with a plain copy of the model. An evaluator that you save through them stops following.
+- **The project default model** is already read when an evaluator runs, so an evaluator that uses it needs no switch.
 
 A [decision-model evaluator](/docs/evaluation/evaluation-methods/decision-models) chooses its model from the registry's decision models that the connection can run. Deprecating one removes it from the list for new evaluators, and an evaluator that already uses it keeps it.
 
@@ -283,7 +302,7 @@ A prompt that you fetch through the API includes its model:
 
 - `model` is resolved from the registry. Its `params` are the model's default parameters with the prompt's `modelParams` applied on top. It is `null` for a prompt without a model.
 - `GET /api/public/v2/prompts` returns `lastModel` for each prompt, in the same shape.
-- The MCP prompt tools accept and return the model. See the [MCP server](/docs/api-and-data-platform/features/mcp-server) docs.
+- The MCP prompt tools that create a prompt accept the model, and the ones that read a prompt return it. `listPrompts` does not return it. See the [MCP server](/docs/api-and-data-platform/features/mcp-server) docs.
 - The `/api/public/registry-models` endpoints let you list, create, get, replace, and delete models. Deleting a model that prompt versions use returns a `409` conflict. See the [API reference](https://api.reference.langfuse.com/#tag/registrymodels).
 - A registry model has `kinds`, a list of `chat`, `embedding`, `decision`, or `other`, and `details`, for example `{"embedding": {"dimensions": 1536}}`. When you create a model without `kinds`, Langfuse infers them from the model ID. When you replace a model without `kinds`, it keeps the current ones, while `details` that you leave out are cleared like the other fields. A request that sets a field the kinds do not have, such as `defaultParams` on an embedding model, returns a `400`. A prompt or an experiment that names a model that is not a chat model returns a `400` too.
 

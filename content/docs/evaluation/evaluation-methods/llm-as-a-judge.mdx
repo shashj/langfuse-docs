@@ -73,7 +73,7 @@ Go to the Evaluators page and click **New evaluator**. Under **Start from scratc
 
 An evaluator defines how data is scored: its [judge prompt](/academy/evaluate/writing-evaluators#writing-a-good-llm-as-a-judge), model, score definition, and default variable mappings. [Rules](/docs/evaluation/core-concepts#evaluators-and-rules) select the incoming observations or traces on which it runs.
 
-1. Select the model to use. Use the [project default model](#project-default-model) or set a dedicated model for this evaluator. The model picker lists the models in your [model registry](/docs/prompt-management/features/model-registry#evaluators), and choosing one fills in its default parameters.
+1. Select the model to use. Use the [project default model](#project-default-model) or set a dedicated model for this evaluator. The model picker lists the models in your [model registry](/docs/prompt-management/features/model-registry#evaluators), and choosing one fills in its default parameters. Turn on the follow switch under the picker to have the evaluator use the registry entry's current connection, model, and parameters on every run. See [follow the registry](/docs/prompt-management/features/model-registry#follow-the-registry).
 2. Write or edit the evaluation prompt with `{{variables}}` for the data the judge needs, such as `{{input}}`, `{{output}}`, or `{{ground_truth}}`. See [Judge prompt](#judge-prompt) for prompt roles and media.
 3. Choose a [score type](/docs/evaluation/scores/overview#score-types): Numeric for values such as helpfulness from `0` to `1`, Categorical for labels, or Boolean for `true` / `false` decisions. For Categorical scores, define the allowed categories. You can allow multiple matches when more than one category may apply.
 
