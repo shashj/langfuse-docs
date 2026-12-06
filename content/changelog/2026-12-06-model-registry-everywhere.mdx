@@ -1,0 +1,61 @@
+---
+date: 2026-12-06
+title: One model registry for every model list
+description: Keep chat, embedding, and decision models in the registry, choose from it in the playground, evaluators, and Topics, and let an evaluator follow a registry model.
+---
+
+import { ChangelogHeader } from "@/components/changelog/ChangelogHeader";
+import { Book } from "lucide-react";
+
+<ChangelogHeader />
+
+The model registry now covers every place where you choose a model. Register a model once, say what it is for, and the playground, experiments, evaluators, and Topics all offer it from the same list. You can also let an evaluator follow a registry model, so a change to the model reaches it without editing the evaluator.
+
+- Switch an evaluator's judge to a newer model by editing one registry entry, not every evaluator.
+- Keep embedding models out of the lists where you choose a chat model.
+- See which models your experiments and generations actually ran on, from the Models page.
+
+## Kinds of models
+
+Each model lists what it serves: chat, embedding, decision, or other. A model can serve more than one kind. A model list only offers the models of the kind it needs, so the Topics embeddings list shows embedding models and a prompt only takes chat models. Langfuse sets the kinds of the models it adds from your connections, and you can change them when you edit a model. The Models page has a **Kinds** column and a **Kind** filter.
+
+<Frame fullWidth>
+  ![The Models page filtered to the Decision kind, with a Kinds column that shows Chat and Decision for gpt-6-luna.](/images/docs/model-registry-kinds.png)
+</Frame>
+
+## The same list everywhere
+
+The playground, the prompt form, the experiment setup, evaluator judge models, the project default model, and the model slots of Topics are built from the registry. A **Registry** badge next to a model opens its entry with its status, limits, capabilities, pricing, and default parameters.
+
+<Frame>
+  ![The Registry badge under the model in the evaluator editor, opened to show the registry entry of GPT-4o.](/images/docs/model-registry-badge.png)
+</Frame>
+
+In the experiment setup, pick a registry model to fill the provider, the model, and its default parameters. Once you choose a dataset, Langfuse warns you when the model is marked as not supporting what the dataset or prompt needs, such as vision or tool calling.
+
+## Follow the registry from an evaluator
+
+An evaluator keeps a copy of its model by default, so its scores stay reproducible. Turn on **Follow _model_ in the registry** under the model picker, and the evaluator runs on the entry as it is at run time instead. This works for LLM-as-a-judge and decision-model evaluators.
+
+<Frame>
+  ![The evaluator editor with a registry model picked and the switch to follow it turned on.](/images/docs/model-registry-follow.png)
+</Frame>
+
+## See how a model is used
+
+The Models page counts the generations and experiments that ran on each model in the time range you pick, with links to the filtered generations and experiments. In a trace, the model name on a generation opens its registry entry.
+
+<Cards num={2}>
+  <Card
+    title="Model registry"
+    href="/docs/prompt-management/features/model-registry"
+    icon={<Book />}
+    arrow
+  />
+  <Card
+    title="Follow the registry"
+    href="/docs/prompt-management/features/model-registry#follow-the-registry"
+    icon={<Book />}
+    arrow
+  />
+</Cards>
