@@ -1,0 +1,87 @@
+---
+title: "Models are first-class in Langfuse now"
+date: 2026/12/06
+description: "For a long time a model in Langfuse was a string that every feature stored on its own. The model registry gives each model one home, a job, and a trail from prompt to trace."
+tag: announcement
+---
+
+import { Frame } from "@/components/Frame";
+import { BlogHeader } from "@/components/blog/BlogHeader";
+
+<BlogHeader
+  title="Models are first-class in Langfuse now"
+  description="For a long time a model in Langfuse was a string that every feature stored on its own. The model registry gives each model one home, a job, and a trail from prompt to trace."
+  date="December 6, 2026"
+/>
+
+Ask where a model lives in an LLM application and you get a different answer from every tool. In Langfuse the honest answer used to be: everywhere, as a string.
+
+A model was a name on a generation, matched against a pricing definition to work out cost. It was a field in a prompt's free-form `config`. It was a dropdown in the playground, a stored copy inside each evaluator, and a separate list behind each Topics setting. These places all talked about "gpt-4o" or "text-embedding-3-small", and none of them knew they were talking about the same thing.
+
+That has changed. Models are now objects you can register, describe, and follow, and the rest of the product reads from them.
+
+## What second-class looked like
+
+A model being a string had small, steady costs:
+
+- **Nothing said what a model could do.** Whether a model handled images or tool calls was something you found out when a run failed, not before you started it.
+- **Nothing said what a model was for.** An embedding model and a chat model were both just names, so lists that needed one kind could end up offering the other.
+- **Nothing said a model was retired.** An old model stayed in every list until someone remembered not to pick it.
+- **Every feature kept its own copy.** An evaluator stored its provider, model, and parameters at the moment you saved it. To move ten evaluators to a newer judge model, you edited ten evaluators.
+- **A trace could not point back.** A generation carried a model name, but nothing connected that name to the prompt that expected it or the experiments that had run on it.
+
+None of it was broken. It was that the model, the thing the whole application depends on, was the only part of the stack Langfuse did not treat as a thing.
+
+## One home for each model
+
+The [model registry](/docs/prompt-management/features/model-registry) is a catalogue of the models your project uses. You register a model once, with its provider, status, limits, capabilities, and default parameters. Langfuse also adds an entry for every model your LLM connections can run, so the registry rarely lacks a model you can pick.
+
+<Frame fullWidth>
+  ![The Models page listing registered models with their provider, model ID, status, context window, capabilities, pricing, and whether an LLM connection can run them.](/images/docs/model-registry-models-page.png)
+</Frame>
+
+Two details do most of the work. A **status** lets you mark a model deprecated: it stays where it is already used and disappears from the lists for new work. **Capabilities** are marked Supported, Not supported, or Unknown, and only an explicit Not supported ever produces a warning, so a model you have not filled in is never flagged by accident.
+
+## A model with a job
+
+Each entry lists the **kinds** of work it serves: chat, embedding, decision, or other. A model can serve more than one. With kinds, every model list can ask for what it needs. A prompt only takes chat models, the Topics embeddings slot only shows embedding models, and a decision-model evaluator only offers decision models.
+
+<Frame fullWidth>
+  ![The Models page filtered to the Decision kind, with a Kinds column that shows Chat and Decision for gpt-6-luna.](/images/docs/model-registry-kinds.png)
+</Frame>
+
+## The model follows the work
+
+The point of a registry is that the model travels with what uses it:
+
+- Pick a model for a prompt version, with optional overrides for temperature, top P, and max tokens. The model and its parameters are versioned with the prompt.
+- Open that prompt in the playground and you start on its model. Run an experiment and the model is already selected, with a warning if the dataset needs something the model does not support.
+- Fetch the prompt through the API and read its resolved `model` instead of hardcoding it next to the prompt name.
+
+The playground, the experiment setup, the evaluator forms, the project default model, and the Topics settings all build their model lists from the registry. A **Registry** badge next to any model opens its entry, so the answer to "what do we know about this model?" is one click away.
+
+<Frame>
+  ![The Registry badge under the model in the evaluator editor, opened to show the registry entry of GPT-4o with its kinds, status, limits, capabilities, pricing, and default parameters.](/images/docs/model-registry-badge.png)
+</Frame>
+
+## Copy or follow
+
+One choice deserved care: what should happen to an evaluator when its model's entry changes? Silently changing the judge would make old scores hard to compare, so the default stays a copy. An evaluator saves the provider, model, and parameters it was created with, and its results stay reproducible.
+
+When you want the opposite, turn on **Follow _model_ in the registry**. The evaluator then runs on the entry as it is when it runs, so changing the connection, model ID, or parameters on the Models page reaches every evaluator that follows it on its next run. Each version records whether it follows, and changing the parameters by hand or picking another model stops it.
+
+<Frame>
+  ![The evaluator editor with a registry model picked and the switch to follow it turned on, with a description of what following does.](/images/docs/model-registry-follow.png)
+</Frame>
+
+## From a trace back to the registry
+
+The registry also reads in the other direction. The Models page shows how many generations and experiments ran on each model in the time range you choose, with links to the filtered tables. In a trace, the model name on a generation opens the registry entry, and a generation that ran on a different model from the one its prompt names gets a **prompt expects** link to the model the prompt asked for.
+
+## What stays the same
+
+Pricing still comes from [model definitions](/docs/observability/features/token-and-cost-tracking): the registry says which models you use, and definitions hold what they cost. Langfuse finds the definition for a registry model from its model ID, so there is nothing to link. The API changes are additive, existing integrations keep working, and every evaluator and project default that already stores a model keeps it.
+
+## Try it
+
+Open **Models** in the sidebar of your project, click **Import from connections** if you want to start from what you already run, and set a model on your next prompt version. The [model registry docs](/docs/prompt-management/features/model-registry) cover each part in detail, including [kinds of models](/docs/prompt-management/features/model-registry#kinds) and [following the registry](/docs/prompt-management/features/model-registry#follow-the-registry).
