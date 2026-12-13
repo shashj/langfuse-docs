@@ -1,17 +1,11 @@
 ---
 title: AI Gateway (self-hosted)
-description: Run the Langfuse AI Gateway next to your self-hosted Langfuse. Requirements, architecture, public URL, TLS, operations, key rotation, and configuration reference.
+description: "Run the Langfuse AI Gateway next to self-hosted Langfuse: requirements, architecture, public URL, TLS, operations, key rotation, and configuration."
 label: "Version: v4"
 sidebarTitle: "AI Gateway"
 ---
 
 # AI Gateway
-
-<Callout type="warning">
-
-**Beta.** The AI Gateway is in beta on self-hosted deployments. Its configuration, including the `langfuse.gateway.*` Helm values, is not covered by SemVer and may change in minor releases. [Subscribe to Langfuse OSS updates](/self-hosting/oss-newsletter) to hear when it leaves beta.
-
-</Callout>
 
 The [Langfuse AI Gateway](/docs/gateway/overview) sends model requests from your applications and coding agents to your LLM providers and records every call as a generation in Langfuse. This page covers the concepts and settings that apply to every deployment. Once it runs, follow [Set up Gateway as an admin](/docs/gateway/get-started/admin-setup) to connect your providers and create API keys.
 
@@ -148,6 +142,7 @@ The Helm chart, Terraform modules, and Docker Compose file set these variables. 
 | `LANGFUSE_AI_GATEWAY_CONNECTION_DRAIN_TIMEOUT_SECONDS`   | `10`           | Seconds to drain running requests after `SIGTERM`, from 1 to 300.                                                                                                                                                                                  |
 | `LANGFUSE_AI_GATEWAY_TELEMETRY_SHUTDOWN_TIMEOUT_SECONDS` | `10`           | Seconds to upload remaining generations after the drain, from 1 to 300.                                                                                                                                                                            |
 | `LANGFUSE_AI_GATEWAY_MAX_REQUEST_BYTES`                  | `16777216`     | Largest accepted request body (16 MiB).                                                                                                                                                                                                            |
+| `LANGFUSE_AI_GATEWAY_GUARDRAIL_MAX_SCAN_BYTES`           | `1048576`      | Most extracted text a built-in regex [guardrail](/docs/gateway/features/guardrails#size-limits) scans per scope (1 MiB), from 1024 to 67108864. Larger payloads fail closed for enforcing guardrails (`413` `guardrail_input_too_large`).          |
 | `LANGFUSE_AI_GATEWAY_MEMORY_BUDGET_BYTES`                | Derived        | Memory that all running requests of one pod may reserve together. Unset, 60% of the container's memory limit minus the telemetry buffer, or 1 GiB without a limit. If you set it, set the pod's memory limit to at least this value plus 512 MiB.  |
 | `LANGFUSE_AI_GATEWAY_MAX_EXECUTION_SECONDS`              | `600`          | Longest time a request may run, at least 60. Upload tokens last 15 minutes, so generations of longer requests may be dropped.                                                                                                                      |
 | `LANGFUSE_AI_GATEWAY_STALL_TIMEOUT_SECONDS`              | `120`          | Longest time a request may go without progress.                                                                                                                                                                                                    |
