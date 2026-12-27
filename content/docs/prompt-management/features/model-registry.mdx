@@ -55,6 +55,8 @@ The **Connection** column shows whether Langfuse can run the model:
 - **Model not listed**: the connection exists, but the model is not in its model list. The playground does not pre-fill it and the model dropdowns do not offer it, although the experiment setup keeps it when it comes from a prompt or from the registry. Add the model as a custom model on the connection to pick it everywhere.
 - **No connection**: no LLM connection has the provider's name. Add the connection, or change the provider of the model.
 
+The connection can be the project's or the organization's. Langfuse uses the project's connection with the provider's name, or else an [organization connection](/docs/administration/llm-connection#organization-and-project-connections) with that name, which every project inherits. A model that runs on the organization's connection is marked **(organization)**, as in **Connected (organization)**, and the popover of its [Registry badge](#badge) says so. Adding a project connection with the same name moves the model to the project's connection.
+
 The registry and the connection are linked by name only. If you delete a connection, its models stay in the registry and show **No connection**, and a connection that you create again with the same name makes them **Connected** again. Models you import from connections start out **Connected**.
 
 ### Kinds of models [#kinds]
@@ -281,7 +283,7 @@ Places that know the connection, such as the pickers and the evaluator versions,
 
 ## Topics [#topics]
 
-The model slots of [Topics](/docs/observability/features/topics) use the registry. **Summaries** and **Grouping** list chat models, and **Embeddings** lists embedding models, as in [model lists](#model-lists). In the Topics settings, choosing an embedding model starts its dimensions from the registry entry's **Embedding dimensions**, within the range Topics stores (64 to 2,048). Each slot shows the [Registry badge](#badge).
+The model slots of [Topics](/docs/observability/features/topics) use the registry. **Summaries** and **Grouping** list chat models, and **Embeddings** lists embedding models, as in [model lists](#model-lists). In the Topics settings, choosing an embedding model starts its dimensions from the registry entry's **Embedding dimensions**, within the range Topics stores (64 to 2,048). Each slot shows the [Registry badge](#badge). When the organization manages the Topics models for all its projects, a project shows them read-only, still with the Registry badge.
 
 ## Read the model in your application [#read-the-model]
 
